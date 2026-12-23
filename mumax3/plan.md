@@ -1,6 +1,6 @@
-# 里程碑
+# MuMax3 Milestones
 
-1. **Stage 0 · MuMax3–COMSOL 基线对齐。** 检查静态 SAF Néel 畴壁 x₀ = 420 nm。复现 L_sot = 40 nm、r = 1.0 时约 400.0 nm 的 DC 平衡，以及 J₂/J₀ = 0.20、0.10、0.05 的泄漏回拉。
-2. **Track 1 · LIF 神经元调优（主线）。** 扫描主动和被动复位、不应期及多脉冲时序积分。加入 Temp > 0 热噪声，测量随机发放。
-3. **Track 2 · 可变局域 SOT 线性状态（延续）。** 扫描 L_sot = 30–50 nm、窗口间距与 ds_sot。比较 Route B 脉宽和 Route A DC 电流比的电阻、电导线性度与迟滞。
-4. **Track 3 · 探索方向。** 检查 300 K 热稳定性、非对称双 SOT 窗、全退磁与 K_eff 模型的差异，以及多畴壁耦合和突触–神经元协同设计。
+1. **Stage 0 · MuMax3–COMSOL baseline alignment**: Verify static SAF Néel DW at `x0 = 420 nm`. Reproduce DC equilibrium near `400.0 nm` (`L_sot = 40 nm, r = 1.0`) and leaky pullback at `J2/J0 = 0.20, 0.10, 0.05`.
+2. **Track 1 · LIF neuron tuning (mainline)**: Sweep active/passive reset, refractory period, and multi-pulse temporal integration. Add thermal noise (`Temp > 0`) to characterize stochastic firing.
+3. **Track 2 · Variable local-SOT linear states**: Sweep `L_sot = 30-50 nm`, window gap, and edge smoothing `ds_sot`. Compare Route B pulse-width modulation against Route A DC current ratio for linearity and hysteresis.
+4. **Track 3 · Exploratory directions**: Assess `300 K` thermal stability, asymmetric dual SOT windows, explicit demagnetization vs `K_eff`, and multi-DW synaptic-neuron coupling.
