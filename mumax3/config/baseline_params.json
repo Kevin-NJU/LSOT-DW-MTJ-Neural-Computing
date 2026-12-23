@@ -1,0 +1,109 @@
+{
+  "geometry": {
+    "LX_nm": 800,
+    "LY_nm": 5,
+    "LZ_per_layer_nm": 1,
+    "num_layers_saf": 2,
+    "bottom_layer_note": "z=0 (COMSOL mm2, receives local SOT)",
+    "top_layer_note": "z=1 (COMSOL mm1, read by MTJ)"
+  },
+  "material_llg": {
+    "Ms_A_per_m": 1100000,
+    "Aex_J_per_m": 1.45e-11,
+    "Keff_J_per_m3": 36250,
+    "Dind_J_per_m2": 0.00145,
+    "Ditype": 1,
+    "gamma0_m_per_As": 221000,
+    "GammaLL_rad_per_Ts": 1.7586621125803885e11,
+    "enable_demag_for_comsol_parity": false
+  },
+  "rkky": {
+    "He_A_per_m": 362000,
+    "sigma_RKKY_J_per_m2": -5.003928778671035e-4
+  },
+  "abl_damping": {
+    "alpha_min": 0.06,
+    "alpha_max": 1,
+    "L_abl_nm": 250
+  },
+  "local_sot": {
+    "J0_A_per_m2": 2000000000000,
+    "thSH": 0.1,
+    "d_sot_nm": 1,
+    "sigma_local": [
+      -1,
+      0,
+      0
+    ],
+    "xc_sot1_nm": 380,
+    "xc_sot2_nm": 420,
+    "L_sot_legacy_nm": 30,
+    "L_sot_analog_lif_nm": 40,
+    "ds_sot_nm": 4,
+    "target_layer": "bottom (mm2)"
+  },
+  "mtj_readout": {
+    "xc_mtj_nm": 400,
+    "L_mtj_nm": 30,
+    "window_nm": [
+      385,
+      415
+    ],
+    "mrefZ": 1,
+    "TMR0": 1.5,
+    "fPmin": 0.122544623838,
+    "fPmax": 0.878520499888,
+    "TMRsw": 0.9578878
+  },
+  "initial_dw": {
+    "x0_nm": 420,
+    "delta_nm": 20,
+    "phi_rad": 0,
+    "m1_formula": "(sin(theta), 0, cos(theta))",
+    "m2_formula": "-m1"
+  },
+  "comsol_benchmarks": {
+    "phase1a_Lsot40_r1": {
+      "xDW_nm": 400.008,
+      "t_settle_ns": 19.2,
+      "core_band_r": [
+        0.75,
+        1.25
+      ],
+      "gdev_r2": 0.9925,
+      "gdev_inl_pct_fs": 5.23
+    },
+    "phase1b_staircase": {
+      "max_abs_dx_nm": 0.122,
+      "max_abs_dgdev": 0.00338
+    },
+    "phase2_pullback": {
+      "J2_min_over_J0": 0.05,
+      "tau_leak_ns": {
+        "0.20": 2.06,
+        "0.15": 3.63,
+        "0.10": 8.24,
+        "0.05": 32.11
+      }
+    },
+    "pulse_10cyc": {
+      "Tp_ns": 1.35,
+      "Tgap_ns": 0.05,
+      "TMRsw": 0.9578878
+    }
+  },
+  "mumax3_stage0_active": {
+    "grid": [400, 5, 2],
+    "cell_nm": [2.0, 1.0, 1.0],
+    "comsol_field_to_mumax3_energy_factor_expr": "0.5 * mu0 * Ms",
+    "Aex_J_per_m": 1.0021680565031796e-11,
+    "Ku1_J_per_m3": 25054.20141257949,
+    "Dind_J_per_m2": 0.0010021680565031796,
+    "scale_RKKY": -0.02496551724137931,
+    "L_sot_nm": 30,
+    "wSOT1_nm": [365, 395],
+    "wSOT2_nm": [405, 435],
+    "mtj_window_nm": [380, 420],
+    "mtj_crop_x_indices": [190, 210]
+  }
+}

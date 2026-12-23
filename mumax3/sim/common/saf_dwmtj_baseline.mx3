@@ -1,0 +1,57 @@
+// STATUS: UNEXECUTED SKELETON (requires NVIDIA GPU + MuMax3; validate in Stage 0 before production sweeps)
+
+Nx := 400
+Ny := 5
+Nz := 2
+cx := 2e-9
+cy := 1e-9
+cz := 1e-9
+SetGridSize(Nx, Ny, Nz)
+SetCellSize(cx, cy, cz)
+
+// MuMax3 centers the grid at the origin. COMSOL x starts at the left end.
+DefRegion(0, Layer(0)) // bottom, COMSOL mm2, local SOT
+DefRegion(1, Layer(1)) // top, COMSOL mm1, MTJ readout
+EnableDemag = false
+Ms := 1.1e6
+AH := 1.45e-11
+KH := 3.625e4
+DH := 1.45e-3
+He := 3.62e5
+Msat = Ms
+Aex = 0.5*mu0*Ms*AH
+Ku1 = 0.5*mu0*Ms*KH
+anisU = vector(0, 0, 1)
+Dind = 0.5*mu0*Ms*DH
+GammaLL = 1.7586621125803885e11
+alpha = 0.06
+Temp = 0
+
+// Match the COMSOL interlayer field -He*m_other.
+scale_RKKY := -He*cz*cz/AH
+ext_ScaleExchange(0, 1, scale_RKKY)
+
+// Stage 0 TODO: parabolic ABL (alpha_max=1, L_abl=250 nm) and smooth SOT.
+// Bottom layer only: J0=2e12 A/m^2, thSH=0.1, d_sot=1 nm, polarization=(-1,0,0).
+// Stage 0 target: 30 nm windows at 365–395 nm and 405–435 nm.
+
+// Néel profile: cos(theta)=tanh((x0-x)/delta), phi=0; the bottom is antiparallel.
+x0 := 420e-9
+delta := 20e-9
+for ix:=0; ix<Nx; ix++ {
+    x := (ix+0.5)*cx
+    u := (x0-x)/delta
+    mx := 2/(exp(u)+exp(-u))
+    mz := (exp(u)-exp(-u))/(exp(u)+exp(-u))
+    for iy:=0; iy<Ny; iy++ {
+        m.SetCell(ix, iy, 0, vector(-mx, 0, -mz))
+        m.SetCell(ix, iy, 1, vector(mx, 0, mz))
+    }
+}
+
+// The 380–420 nm MTJ window uses half-open x indices [190,210).
+// Validate window quadrature against COMSOL before reporting MTJ parity.
+mtj := Crop(m, 190, 210, 0, Ny, 1, 2)
+TableAdd(mtj)
+TableAdd(CropLayer(m, 1))
+tablesave()

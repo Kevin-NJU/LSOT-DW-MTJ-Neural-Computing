@@ -1,0 +1,24 @@
+# Heavy simulation binaries and intermediate outputs
+*.mph
+*.ovf
+*.out/
+*.csv
+.comsol_tmp/
+staging/
+results/
+legacy/
+
+# Python / tooling / caches
+.venv/
+__pycache__/
+*.pyc
+.codegraph/
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

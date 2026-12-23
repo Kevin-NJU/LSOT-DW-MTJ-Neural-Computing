@@ -1,0 +1,231 @@
+// ============================================================================
+// MuMax3 Port of COMSOL Project:
+//   Neel_xSOT_pinning_motion_mesh_fixed_DWMTJ_same_Time.mph
+// Structure: Co-based SAF bilayer (800 nm x 5 nm x 2x1 nm) clocked DW-MTJ
+//   - Layer 0 (z = 0): Bottom driving layer m2 (receives Local SOT)
+//   - Layer 1 (z = 1): Top readout layer m1    (MTJ readout layer: 380..420 nm)
+// Updated settings (Scheme B, shut-off at 8 ns):
+//   - Left  wSOT1 (Region 1, 365..395 nm): je_left  = 1.2e12 A/m^2,
+//       periodic pulse from t = 1 ns to 8 ns (OFF after 8 ns),
+//       Tp = 0.1 ns ON / 0.1 ns OFF (period = 0.2 ns), tr = tf = 10 ps
+//   - Right wSOT2 (Region 2, 405..435 nm): je_right = 0.6e12 A/m^2,
+//       smooth half-cosine ramp (0.4 ns) + high-damping biased pre-relaxation, then always ON
+//   - Time stepping: dt_step = 2 ps, nSteps = 8000 (total 16 ns)
+//   - Output: Top readout layer (m1) MTJ (380..420 nm) & layer average only (no energy)
+// ============================================================================
+
+// ---------------- 1. Grid & Geometry (7-smooth cell counts) ----------------
+// COMSOL x in [0, 800] nm  -->  MuMax3 x_mm = x_COMSOL - 400 nm in [-400, +400] nm
+Nx := 400
+Ny := 5
+Nz := 2
+cx := 2e-9
+cy := 1e-9
+cz := 1e-9
+
+SetGridSize(Nx, Ny, Nz)
+SetCellSize(cx, cy, cz)
+
+// Exact 1:1 match with COMSOL (no demag field in mm/mm2; K=3.625e4 is K_eff).
+EnableDemag = false
+
+// ---------------- 2. Material Parameters (SI Units, uses built-in mu0) ----------------
+Ms    := 1.10e6
+AH    := 1.45e-11
+KH    := 3.625e4
+DH    := 1.45e-3
+He    := 3.62e5
+
+A_val := 0.5 * mu0 * Ms * AH
+K_val := 0.5 * mu0 * Ms * KH
+D_val := 0.5 * mu0 * Ms * DH
+
+Msat  = Ms
+Aex   = A_val
+Ku1   = K_val
+anisU = vector(0, 0, 1)
+Dind  = D_val
+Temp  = 0
+GammaLL = 1.7586621125803885e11
+
+// ---------------- 3. Region Partitioning (SAF + Dual SOT + Parabolic ABL) ----------------
+DefRegion(0,   Layer(0)) // Bottom driving layer m2
+DefRegion(100, Layer(1)) // Top readout layer m1
+
+// Local SOT windows on Layer 0 (driving layer m2 only)
+DefRegion(1, Layer(0).Intersect(XRange(-35e-9, -5e-9))) // Left  wSOT1 (365..395 nm)
+DefRegion(2, Layer(0).Intersect(XRange(  5e-9, 35e-9))) // Right wSOT2 (405..435 nm)
+
+// Parabolic Absorbing Boundary Layers (Labs = 250 nm, alpha0 = 0.06 -> alphamax = 1.0)
+alpha0   := 0.06
+alphamax := 1.0
+Labs     := 250e-9
+nABL     := 20
+dxABL    := Labs / 20.0
+
+alpha.SetRegion(0,   alpha0)
+alpha.SetRegion(1,   alpha0)
+alpha.SetRegion(2,   alpha0)
+alpha.SetRegion(100, alpha0)
+
+fi := 0.0
+for i := 0; i < nABL; i++ {
+    // Left ABL: x_mm from -400 nm to -150 nm (COMSOL x from 0 to 250 nm)
+    xL1 := -400e-9 + fi*dxABL
+    xL2 := xL1 + dxABL
+    xcL := 0.5*(xL1 + xL2) + 400e-9
+    sL  := (Labs - xcL) / Labs
+    aL  := alpha0 + (alphamax - alpha0) * sL * sL
+
+    DefRegion(10+i,  Layer(0).Intersect(XRange(xL1, xL2)))
+    DefRegion(110+i, Layer(1).Intersect(XRange(xL1, xL2)))
+    alpha.SetRegion(10+i,  aL)
+    alpha.SetRegion(110+i, aL)
+
+    // Right ABL: x_mm from +150 nm to +400 nm (COMSOL x from 550 to 800 nm)
+    xR1 := 150e-9 + fi*dxABL
+    xR2 := xR1 + dxABL
+    xcR := 0.5*(xR1 + xR2) + 400e-9
+    sR  := (xcR - (800e-9 - Labs)) / Labs
+    aR  := alpha0 + (alphamax - alpha0) * sR * sR
+
+    DefRegion(30+i,  Layer(0).Intersect(XRange(xR1, xR2)))
+    DefRegion(130+i, Layer(1).Intersect(XRange(xR1, xR2)))
+    alpha.SetRegion(30+i,  aR)
+    alpha.SetRegion(130+i, aR)
+
+    fi = fi + 1.0
+}
+
+// ---------------- 4. Antiferromagnetic RKKY Interlayer Exchange ----------------
+scale_RKKY := -He * cz * cz / AH
+
+ext_ScaleExchange(0, 100, scale_RKKY)
+ext_ScaleExchange(1, 100, scale_RKKY)
+ext_ScaleExchange(2, 100, scale_RKKY)
+for i := 0; i < nABL; i++ {
+    ext_ScaleExchange(10+i, 110+i, scale_RKKY)
+    ext_ScaleExchange(30+i, 130+i, scale_RKKY)
+}
+
+// ---------------- 5. SOT Configuration (Slonczewski Remapping, No Global SOT) ----------------
+DisableZhangLiTorque = true
+Lambda               = 1.0
+EpsilonPrime         = 0.0
+FreeLayerThickness   = 1e-9
+FixedLayerPosition   = FIXEDLAYER_BOTTOM
+FixedLayer           = vector(-1, 0, 0)
+
+Pol = 0.0
+Pol.SetRegion(1, 0.1)
+Pol.SetRegion(2, 0.1)
+
+je_left  := 1.2e12 // Left  wSOT1 (1.2e12 A/m^2, pulsed 1..8 ns)
+je_right := 0.6e12 // Right wSOT2 (0.6e12 A/m^2, always ON after pre-relaxation)
+
+// ---------------- 6. Initial Neel DW + Smooth Right-Biased Pre-Relaxation ----------------
+m.SetRegion(0,   TwoDomain(0, 0, -1,  -1, 0, 0,  0, 0, 1).Transl(20e-9, 0, 0))
+m.SetRegion(1,   TwoDomain(0, 0, -1,  -1, 0, 0,  0, 0, 1).Transl(20e-9, 0, 0))
+m.SetRegion(2,   TwoDomain(0, 0, -1,  -1, 0, 0,  0, 0, 1).Transl(20e-9, 0, 0))
+m.SetRegion(100, TwoDomain(0, 0,  1,   1, 0, 0,  0, 0, -1).Transl(20e-9, 0, 0))
+for i := 0; i < nABL; i++ {
+    m.SetRegion(10+i,  Uniform(0, 0, -1))
+    m.SetRegion(30+i,  Uniform(0, 0,  1))
+    m.SetRegion(110+i, Uniform(0, 0,  1))
+    m.SetRegion(130+i, Uniform(0, 0, -1))
+}
+
+SetSolver(5)
+MaxErr = 1e-6
+
+// Stage 6a: Zero-current static equilibrium
+J.SetRegion(1, vector(0, 0, 0.0))
+J.SetRegion(2, vector(0, 0, 0.0))
+Minimize()
+Relax()
+Run(0.2e-9)
+
+// Stage 6b: Smooth half-cosine ramp of right wSOT2 (0.4 ns) + biased hold (0.4 ns) under high damping
+alpha_pre := 0.5
+alpha.SetRegion(0,   alpha_pre)
+alpha.SetRegion(1,   alpha_pre)
+alpha.SetRegion(2,   alpha_pre)
+alpha.SetRegion(100, alpha_pre)
+
+dt_pre   := 8e-12
+nRamp    := 50   // 50 * 8 ps = 0.4 ns smooth ramp
+tr_right := 0.4e-9
+t_pre    := 0.5 * dt_pre
+
+for k := 1; k <= nRamp; k++ {
+    amp_r := 0.5 * (1.0 - cos(pi * t_pre / tr_right))
+    J.SetRegion(2, vector(0, 0, je_right * amp_r))
+    Run(dt_pre)
+    t_pre = t_pre + dt_pre
+}
+
+J.SetRegion(2, vector(0, 0, je_right))
+Run(0.4e-9)
+
+// Restore physical damping alpha0 = 0.06 and reset simulation clock to t = 0
+alpha.SetRegion(0,   alpha0)
+alpha.SetRegion(1,   alpha0)
+alpha.SetRegion(2,   alpha0)
+alpha.SetRegion(100, alpha0)
+t = 0.0
+
+SaveAs(m, "m_initial_biased_relaxed")
+
+// ---------------- 7. Output Quantities (Top Readout Layer m1 ONLY) ----------------
+// MTJ readout region on top layer (z = 1): 380..420 nm -> ix 190..210 (cx = 2 nm)
+m_MTJ_m1 := Crop(m, 190, 210, 0, Ny, 1, 2)
+
+TableAdd(m_MTJ_m1)
+TableAdd(CropLayer(m, 1))
+
+// ---------------- 8. Time-Domain Pulse Sequence (0 to 16 ns, dt_step = 2 ps) ----------------
+// Scheme B: Tp = 0.1 ns ON / 0.1 ns OFF (period = 0.2 ns), tr = tf = 10 ps
+// Active from t0_left = 1.0 ns to t_off_left = 8.0 ns (turned OFF for t >= 8 ns)
+dt_step    := 2e-12
+nSteps     := 8000 // 8000 * 2 ps = 16 ns
+tr         := 10e-12
+tf         := 10e-12
+Tp         := 0.1e-9
+t0_left    := 1.0e-9
+t_off_left := 8.0e-9
+T_left     := 0.2e-9
+
+TableSave()
+Save(m)
+
+t_now := 0.5 * dt_step
+snap  := 0
+
+for step := 1; step <= nSteps; step++ {
+    amp_left := 0.0
+    if t_now >= t0_left && t_now < t_off_left {
+        tau_l := t_now - t0_left - floor((t_now - t0_left) / T_left) * T_left
+        if tau_l <= Tp {
+            rl := min(1.0, tau_l / tr)
+            fl := min(1.0, (Tp - tau_l) / tf)
+            amp_left = min(rl, fl)
+        }
+    }
+
+    J.SetRegion(1, vector(0, 0, je_left * amp_left))
+
+    Run(dt_step)
+    TableSave()
+
+    // Save every 10 ps during the pulse train and every 100 ps elsewhere.
+    saveEvery := 50
+    if step > 500 && step <= 4000 {
+        saveEvery = 5
+    }
+    snap = snap + 1
+    if snap >= saveEvery {
+        Save(m)
+        snap = 0
+    }
+    t_now = t_now + dt_step
+}
